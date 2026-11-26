@@ -1,0 +1,11 @@
+# DIY-SC (Duenkel et al., 2025), DINOv2-only adapter (dagger). Checkpoint: DIY-SC release, ckpts/0300_dino_spair/best.pth.
+name: diysc_dino
+features: {type: geoaware, dir: features, only_dino: true, aggregator: diysc/0300_dino_spair/best.pth}
+adapt_flip: false
+mask_dilation: 3
+decoders:
+  - {name: baseline, rule: nn, window: 7, beta: 0.02}
+  - {name: dejavu, rule: dejavu, lam: 0.5, top_p: 0.9, tau: 0.1, k_min: 1, k_max: 30, window: 5, beta: 0.01}
+benchmarks:
+  spair-u: {decoders: {dejavu: {beta: 0.02}}}
+  ap10k-*: {decoders: {dejavu: {beta: 0.02}}}

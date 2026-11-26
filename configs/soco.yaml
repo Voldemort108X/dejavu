@@ -1,0 +1,10 @@
+# SOCO with OmniProbe's protocol (integrations/soco/soco_eval.py). No object masks on SOCO.
+dejavu: {lam: 0.5, top_p: 0.9, tau: 0.1, k_max: 30}
+splits: [intra, cross]
+backbones:                       # OmniProbe backbone config -> Déjà Vu / OmniProbe overrides
+  dinov2_b14: {}
+  dinov3_vitb16: {}
+  c_radio_3_b: {}
+  clip_b16: {}
+  dift_sd21: {override: [backbone.time_step=261]}
+  dinov2_b14_diy_sc: {lam: 0.25, k_max: 3}

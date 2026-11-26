@@ -1,0 +1,12 @@
+# CleanDIFT (Stracke et al., CVPR 2025) in the TLR zero-shot setting: CleanDIFT SD + DINOv2 features.
+name: cleandift
+features: {type: geoaware, dir: features_cleandift}
+adapt_flip: true
+mask_dilation: 3
+decoders:
+  - {name: baseline, rule: nn, window: 5, beta: 0.02}
+  - {name: dejavu, rule: dejavu, lam: 1.0, top_p: 0.9, tau: 0.1, k_min: 1, k_max: 30, window: 5, beta: 0.01}
+benchmarks:
+  spair-u: {adapt_flip: false}
+  pfpascal: {adapt_flip: false}
+  ap10k-*: {decoders: {dejavu: {beta: 0.02}}}

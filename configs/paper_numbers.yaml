@@ -1,0 +1,94 @@
+# "+Ours" numbers reported in the paper, unrounded (tables show one decimal).
+# PCK order: @0.10, @0.05, @0.01 (PF-Pascal: @0.10, @0.05, @0.15). Settings: configs/methods/<method>.yaml.
+# SOCO: OmniProbe protocol (integrations/soco), per-class mean over 100 classes; lambda 0.5, except DIY-SC
+#   (lambda 0.25, k_max 3); DIFT at time_step 261; DINOv3 with OmniProbe's current backend (no final LayerNorm).
+keypoint_transfer:
+  cleandift:
+    ap10k-cross-family:
+      per_img: [58.44, 41.29, 9.13]
+      per_kpt: [55.03, 37.1, 7.66]
+    pfpascal:
+      per_img: [88.25, 75.28, 92.82]
+      per_kpt: [89.35, 76.35, 93.87]
+    spair-u:
+      per_img: [59.86, 38.21, 5.07]
+      per_kpt: [57.81, 36.22, 4.72]
+    spair71k:
+      per_img: [66.68, 50.45, 9.94]
+      per_kpt: [71.57, 55.3, 11.19]
+  diysc_dino:
+    ap10k-cross-family:
+      per_img: [60.52, 42.18, 7.99]
+      per_kpt: [57.1, 38.07, 6.71]
+    spair-u:
+      per_img: [66.72, 42.19, 4.32]
+      per_kpt: [62.68, 39.29, 4.03]
+    spair71k:
+      per_img: [71.59, 53.33, 9.87]
+      per_kpt: [74.8, 56.9, 10.98]
+  diysc_sddino:
+    ap10k-cross-family:
+      per_img: [60.19, 42.59, 8.98]
+      per_kpt: [56.69, 38.31, 7.56]
+    spair-u:
+      per_img: [68.79, 44.28, 5.46]
+      per_kpt: [67.07, 42.86, 5.1]
+    spair71k:
+      per_img: [71.95, 55.71, 10.98]
+      per_kpt: [74.99, 58.93, 12.14]
+  tlr:
+    ap10k-cross-family:
+      per_img: [58.25, 41.19, 9.25]
+      per_kpt: [54.87, 37.05, 7.76]
+    pfpascal:
+      per_img: [88.43, 74.86, 92.89]
+      per_kpt: [89.44, 75.93, 93.7]
+    spair-u:
+      per_img: [59.65, 38.21, 4.89]
+      per_kpt: [57.14, 36.04, 4.56]
+    spair71k:
+      per_img: [66.46, 50.25, 9.95]
+      per_kpt: [71.22, 54.98, 11.19]
+soco:
+  c_radio_3_b:
+    cross:
+      baseline: {CC: 64.39, SOC: 46.33}
+      dejavu: {CC: 65.39, SOC: 48.83}
+    intra:
+      baseline: {CC: 69.01, SOC: 51.06}
+      dejavu: {CC: 70.77, SOC: 53.85}
+  clip_b16:
+    cross:
+      baseline: {CC: 18.46, SOC: 11.43}
+      dejavu: {CC: 21.01, SOC: 13.25}
+    intra:
+      baseline: {CC: 25.25, SOC: 16.24}
+      dejavu: {CC: 28.72, SOC: 19.09}
+  dift_sd21:
+    cross:
+      baseline: {CC: 53.53, SOC: 42.59}
+      dejavu: {CC: 53.71, SOC: 43.42}
+    intra:
+      baseline: {CC: 60.23, SOC: 48.8}
+      dejavu: {CC: 61.04, SOC: 49.9}
+  dinov2_b14:
+    cross:
+      baseline: {CC: 72.55, SOC: 54.88}
+      dejavu: {CC: 72.8, SOC: 56.69}
+    intra:
+      baseline: {CC: 78.79, SOC: 60.53}
+      dejavu: {CC: 79.32, SOC: 62.19}
+  dinov2_b14_diy_sc:
+    cross:
+      baseline: {CC: 73.4, SOC: 64.39}
+      dejavu: {CC: 73.38, SOC: 64.87}
+    intra:
+      baseline: {CC: 78.81, SOC: 69.18}
+      dejavu: {CC: 79.08, SOC: 69.8}
+  dinov3_vitb16:
+    cross:
+      baseline: {CC: 64.92, SOC: 50.93}
+      dejavu: {CC: 64.99, SOC: 52.61}
+    intra:
+      baseline: {CC: 73.26, SOC: 58.57}
+      dejavu: {CC: 73.54, SOC: 59.88}

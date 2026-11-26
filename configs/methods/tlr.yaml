@@ -1,0 +1,12 @@
+# TLR (Zhang et al., CVPR 2024), unsupervised variant: SD + DINOv2 features, no trained aggregation.
+name: tlr
+features: {type: geoaware, dir: features}
+adapt_flip: true
+mask_dilation: 3
+decoders:
+  - {name: baseline, rule: nn, window: 5, beta: 0.02}
+  - {name: dejavu, rule: dejavu, lam: 0.5, top_p: 0.9, tau: 0.1, k_min: 1, k_max: 30, window: 5, beta: 0.01}
+benchmarks:
+  spair-u: {adapt_flip: false}
+  pfpascal: {adapt_flip: false}
+  ap10k-*: {decoders: {dejavu: {beta: 0.02}}}

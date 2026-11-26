@@ -1,0 +1,7 @@
+# Dataset roots, relative to Code/dejavu (see "Default directory structure" in the README). Features and masks live
+# inside each dataset folder.
+spair_root: ../../Datasets/SPair-71k
+spairu_root: ../../Datasets/SPair-U
+pascal_root: ../../Datasets/PF-dataset-PASCAL
+ap10k_root: ../../Datasets/ap-10k
+ckpt_root: ckpts          # DIY-SC adapter checkpoints (ckpts/diysc/...)
