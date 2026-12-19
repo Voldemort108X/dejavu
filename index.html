@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+        content="Déjà Vu: a training-free, test-time decoder for semantic correspondence that recalls a top-p candidate pool and re-ranks it by cycle distance.">
+  <title>Déjà Vu: Recall-then-Rerank Decoding for Semantic Correspondence</title>
+  <meta property="og:title" content="Déjà Vu: Recall-then-Rerank Decoding for Semantic Correspondence">
+  <meta property="og:description" content="Recall a candidate pool, then re-rank it by where each candidate maps back.">
+  <meta property="og:image" content="assets/dejavu_demo_final.png">
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="stylesheet" href="./static/css/demo.css">
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <style>
+    .publication-title em { padding-right: 0.1em; }   /* keep the italic "Vu" clear of the colon */
+    .qual-tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .qual-tabs button { border: 1px solid #e5e7eb; background: #fff; color: #111827; border-radius: 999px;
+      padding: 4px 14px; font: 14px 'Google Sans', 'Noto Sans', sans-serif; cursor: pointer; min-height: 32px; }
+    .qual-tabs button[aria-pressed="true"] { background: #111827; border-color: #111827; color: #fff; }
+    .qual-tabs button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+    .qual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+    .qual-grid img { width: 100%; height: auto; display: block; border-radius: 4px; }
+    .qual-head { text-align: center; font-weight: 600; color: #374151; font-size: 0.95rem; }
+    .teaser-pair { display: flex; align-items: stretch; gap: 14px; margin: 0 auto; max-width: 820px; }
+    .teaser-pair img { width: 100%; height: auto; min-width: 0; align-self: center; }
+    .teaser-recall { flex: 1.2 1 0; }          /* flex-grow = aspect ratio, so both panels get the same height */
+    .teaser-illustration { flex: 0.752 1 0; }
+    .teaser-divider { flex: 0 0 0; border-left: 2px dashed #9ca3af; }
+    .tldr { font-size: 1.15rem; max-width: 46rem; margin: 0 auto; color: #374151; }
+    .figure-caption { font-size: 0.95em; color: #555; text-align: left; margin-top: 0.6em; }
+    .results-table { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    .results-table th, .results-table td { text-align: center !important; white-space: nowrap; padding: 0.35em 0.5em; }
+    .results-table td:first-child, .results-table th:first-child { text-align: left !important; }
+    .results-table tr.ours td { background: #f0fdf4; }
+    .results-table .up { color: #16a34a; font-size: 0.75em; margin-left: 2px; }
+    .results-table .group td { border-left: 0; }
+    .table-wrap { overflow-x: auto; }
+    /* Bulma's .hero is a flex column: let sections shrink to the viewport instead of their content width */
+    .hero > .container { width: 100%; min-width: 0; }
+    .hero-body { min-width: 0; }
+    @media (max-width: 600px) { .publication-title { font-size: 2rem !important; } }
+  </style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title"><em>Déjà Vu</em>: Recall-then-Rerank Decoding for Semantic Correspondence</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><a href="https://xiaoranzhang.com/">Xiaoran Zhang</a><sup>1</sup>,</span>
+            <span class="author-block"><a href="https://harryliew.github.io/">Huidong Liu</a><sup>2</sup>,</span>
+            <span class="author-block"><a href="https://www.linkedin.com/in/yangliuumich/">Yang Liu</a><sup>2</sup>,</span>
+            <span class="author-block"><a href="https://www.linkedin.com/in/chien-chih-wang-55648a16b/">Chien-Chih Wang</a><sup>2</sup>,</span>
+            <span class="author-block"><a href="https://infaaa.github.io/">Jinfa Huang</a><sup>3</sup>,</span>
+            <span class="author-block"><a href="https://scholar.google.com/citations?user=qUte3R8AAAAJ">Lingkai Kong</a><sup>4</sup>,</span>
+            <span class="author-block"><a href="https://www.linkedin.com/in/bryan-w-79ab1334/">Bryan Wang</a><sup>2</sup>,</span>
+            <span class="author-block"><a href="https://www.linkedin.com/in/yan-gao-16a477b/">Yan Gao</a><sup>2</sup>,</span>
+            <span class="author-block"><a href="https://users.cecs.anu.edu.au/~hongdong/">Hongdong Li</a><sup>2,5</sup>,</span>
+            <span class="author-block"><a href="https://vision.cs.yale.edu/members/alex-wong/">Alex Wong</a><sup>1</sup>,</span>
+            <span class="author-block"><a href="https://engineering.yale.edu/research-and-faculty/faculty-directory/james-s-duncan">James S. Duncan</a><sup>1</sup></span>
+          </div>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><sup>1</sup>Yale University,</span>
+            <span class="author-block"><sup>2</sup>Amazon,</span>
+            <span class="author-block"><sup>3</sup>University of Rochester,</span>
+            <span class="author-block"><sup>4</sup>Georgia Institute of Technology,</span>
+            <span class="author-block"><sup>5</sup>Australian National University</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2611.00328" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="ai ai-arxiv"></i></span><span>Paper</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://github.com/Voldemort108X/dejavu" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fab fa-github"></i></span><span>Code</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="#demo" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-play"></i></span><span>Interactive demo</span>
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Teaser animation -->
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body has-text-centered">
+      <img src="./assets/dejavu_demo.gif" alt="Animation: a query on a chair's front-left leg; nearest neighbour picks the front-right leg of the target chair, whose reverse lookup lands on the source's right leg; Déjà Vu picks the candidate that maps back to the query, which is the correct leg."
+           style="width: 100%; max-width: 768px;">
+      <p class="tldr" style="margin-top: 1rem;">
+        Nearest-neighbour matching keeps only the most similar target patch. <b>Déjà Vu</b> recalls a small pool of
+        candidates and re-ranks them by <b>where each one maps back</b>: a correct match should lead back to the query.
+        Training-free, it changes only the decoding step of any correspondence method.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Abstract -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Matching semantically equivalent keypoints across images is challenging due to variations in appearance,
+            viewpoint, and scale. While features from large pretrained vision models carry strong zero-shot
+            correspondence ability, existing methods often reduce to greedy top-1 nearest-neighbor selection. We
+            propose Déjà Vu, a test-time decoding module for semantic correspondence. We first show that correct
+            correspondences appear among the top-ranked candidates far more often than top-1 matching achieves: with
+            30 candidates (less than 1% of the feature grid), zero-shot features exceed the top-1 accuracy of a
+            supervised model. This reveals a <b>decoding bottleneck</b>, not only a limit of the representation. Thus,
+            we formulate semantic correspondence as a <b>recall-then-rerank</b> problem. Déjà Vu first nominates an
+            adaptive candidate set from feature similarity, then re-ranks candidates by combining forward similarity
+            with a graded cycle distance. The module operates entirely on the similarity matrix already computed by
+            the base method. It consistently improves or matches every base method at every reported threshold across
+            six benchmarks (SPair-71k, its geometric subset, PF-Pascal, SPair-U, AP-10K and SOCO), three
+            correspondence pipelines under both unsupervised and weakly supervised settings, and six backbones.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Motivation -->
+<section class="hero">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <h2 class="title is-3 has-text-centered">The answer is usually already in the top-<i>k</i></h2>
+      <div class="teaser-pair">
+        <img class="teaser-recall" src="./assets/teaser_recall.png"
+             alt="Line plot of top-k accuracy of zero-shot SD+DINO features on SPair-71k for k from 1 to 30 at PCK@0.10, 0.05 and 0.01; each curve crosses the dashed top-1 accuracy of supervised TLR.">
+        <div class="teaser-divider" aria-hidden="true"></div>
+        <img class="teaser-illustration" src="./assets/teaser_illustration.jpg"
+             alt="Déjà Vu re-ranking on a source and a target car: the correct candidate Patch i maps back to the query patch, while the wrong candidate Patch j maps back to a different source patch.">
+      </div>
+      <p class="figure-caption">
+        <b>Left:</b> top-<i>k</i> accuracy of zero-shot SD+DINO features on SPair-71k at three PCK thresholds; the
+        dashed lines mark the top-1 accuracy of supervised TLR. The correct match is often among the top candidates
+        but missed by top-1 matching: with <i>k</i> = 10&ndash;30 candidates (less than 1% of the feature grid),
+        top-<i>k</i> accuracy exceeds supervised TLR. This motivates a recall-then-rerank strategy.
+        <b>Right:</b> Déjà Vu re-ranks the top candidates by mapping each one back to the source image: the correct
+        match (Patch<sub><i>i</i></sub>) returns to the query, a wrong one (Patch<sub><i>j</i></sub>) does not.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive demo -->
+<section class="hero" id="demo">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <h2 class="title is-3 has-text-centered">Step through a decode</h2>
+      <p class="has-text-centered" style="color:#555; margin-bottom: 1rem;">
+        Real SPair-71k test keypoints where nearest neighbour fails and Déjà Vu succeeds, decoded with the released
+        code (TLR features, &lambda; = 0.5). Pick an example, then play or step through the five stages.
+      </p>
+      <div id="dv-demo" tabindex="0" data-stage="0" aria-label="Interactive Déjà Vu demo; use the left and right arrow keys to change stage">
+        <div class="dv-examples" role="group" aria-label="Examples"></div>
+        <div class="dv-main">
+          <div>
+            <div class="dv-figure">
+              <svg viewBox="0 0 1720 840" role="img" aria-label="Source and target images with the decoding steps drawn on top"></svg>
+            </div>
+            <div class="dv-legend">
+              <span><i class="dv-key" style="background:var(--dv-green)"></i>query / Déjà Vu</span>
+              <span><i class="dv-key" style="background:var(--dv-red)"></i>nearest neighbour (top-1)</span>
+              <span><i class="dv-key" style="background:var(--dv-blue)"></i>candidate pool</span>
+              <span><i class="dv-key-line" style="border-top-style:dashed;border-color:#9ca3af"></i>reverse lookup</span>
+              <span><span style="color:#ca8a04">&#9733;</span>ground truth (circle: PCK@0.1)</span>
+            </div>
+            <div class="dv-controls">
+              <button type="button" class="dv-prev" aria-label="Previous stage">&larr;</button>
+              <div class="dv-steps" role="group" aria-label="Stages"></div>
+              <button type="button" class="dv-next" aria-label="Next stage">&rarr;</button>
+              <button type="button" class="dv-play" aria-pressed="true" aria-label="Pause autoplay">❚❚</button>
+            </div>
+            <p class="dv-caption" aria-live="polite"></p>
+          </div>
+          <aside>
+            <div class="dv-scores"></div>
+            <p class="dv-scores-note">
+              Candidates in order of forward similarity; the bar is the similarity, the hatched part the cycle
+              penalty &lambda;&middot;d<sub>cyc</sub>/w. At the rerank step the rows re-sort by score.
+              <span style="color:#ca8a04">&#10003;</span> marks candidates within PCK@0.1 of the ground truth.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Method -->
+<section class="hero">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <h2 class="title is-3 has-text-centered">Method</h2>
+      <img src="./assets/method.gif" alt="Animated method overview, built up one step at a time: (1) a query patch on the source image and the target image; (2) a frozen feature encoder turns both into patch features; (3) the similarity map between them; (4) top-p candidates from the query's row, where Patch j outscores the correct Patch i by similarity; (5) cycle-consistent re-ranking maps each candidate back to the source; Patch i has the lower graded cycle distance, so its re-ranking score overtakes Patch j.">
+      <p class="figure-caption">
+        Given a query patch, top-<i>p</i> sampling on its row of the similarity matrix forms a candidate pool
+        (forward pass). For each candidate, a reverse lookup on its column finds the nearest source patch (backward
+        pass). Each candidate's score is its forward similarity minus a penalty that grows with the distance between
+        its reverse match and the query.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section class="hero">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <h2 class="title is-3 has-text-centered">Results</h2>
+      <h3 class="title is-5 has-text-centered">Keypoint transfer (per-image PCK)</h3>
+      <div class="table-wrap">
+        <table class="table is-narrow is-fullwidth results-table">
+          <thead>
+            <tr><th rowspan="2">Method</th><th colspan="3">SPair-71k</th><th colspan="3">PF-Pascal</th><th colspan="3">SPair-U</th><th colspan="3">AP-10K (cross-family)</th></tr>
+            <tr><th>0.01</th><th>0.05</th><th>0.10</th><th>0.05</th><th>0.10</th><th>0.15</th><th>0.01</th><th>0.05</th><th>0.10</th><th>0.01</th><th>0.05</th><th>0.10</th></tr>
+          </thead>
+          <tbody id="kt-body"></tbody>
+        </table>
+      </div>
+      <p class="figure-caption">
+        Unsupervised (TLR, CleanDIFT) and weakly supervised (DIY-SC with DINOv2 features &dagger; or SD+DINOv2
+        features &Dagger;) base methods, each with and without Déjà Vu on the same features. Per-keypoint results and
+        the SPair-71k geometric subset and AP-10K intra- and cross-species splits are in the paper.
+      </p>
+
+      <h3 class="title is-5 has-text-centered" style="margin-top: 2rem;">Qualitative comparison on SPair-71k</h3>
+      <div class="qual" id="qual">
+        <div class="qual-tabs" role="group" aria-label="Base method">
+          <button type="button" data-m="tlr" aria-pressed="true">TLR</button>
+          <button type="button" data-m="cleandift" aria-pressed="false">CleanDIFT</button>
+          <button type="button" data-m="diy" aria-pressed="false">DIY-SC</button>
+        </div>
+        <div class="qual-grid">
+          <div class="qual-head"><span class="qual-name">TLR</span></div>
+          <div class="qual-head"><span class="qual-name">TLR</span> + Déjà Vu</div>
+          <img data-k="0" data-arm="baseline" alt="">
+          <img data-k="0" data-arm="ours" alt="">
+          <img data-k="1" data-arm="baseline" alt="">
+          <img data-k="1" data-arm="ours" alt="">
+        </div>
+      </div>
+      <p class="figure-caption">
+        Each line joins a source keypoint to its prediction in the target: green if correct, red if wrong (PCK@0.1).
+        Déjà Vu runs on the same features as each base method and consistently reduces the wrong matches, across
+        base methods and object categories.
+      </p>
+
+      <h3 class="title is-5 has-text-centered" style="margin-top: 2rem;">Semantic object correspondence on SOCO (PCK@0.1)</h3>
+      <div class="table-wrap">
+        <table class="table is-narrow is-fullwidth results-table" style="max-width: 640px; margin: 0 auto;">
+          <thead>
+            <tr><th rowspan="2">Backbone</th><th colspan="2">Intra-category</th><th colspan="2">Cross-category</th></tr>
+            <tr><th>SOC</th><th>CC</th><th>SOC</th><th>CC</th></tr>
+          </thead>
+          <tbody id="soco-body"></tbody>
+        </table>
+      </div>
+      <p class="figure-caption">
+        Six frozen backbones with the benchmark's own argmax as the baseline. SOC requires the geometrically correct
+        instance of a part, CC accepts any instance. Déjà Vu uses the same features, no object masks and
+        &lambda; = 0.5 for every backbone except DIY-SC (&lambda; = 0.25, K<sub>max</sub> = 3).
+      </p>
+
+      <h3 class="title is-5 has-text-centered" style="margin-top: 2rem;">A graded cycle distance beats standard cycle-consistency rules</h3>
+      <div class="table-wrap">
+        <table class="table is-narrow is-fullwidth results-table" style="max-width: 640px; margin: 0 auto;">
+          <thead>
+            <tr><th>Cycle rule</th><th>@0.01</th><th>@0.05</th><th>@0.10</th><th>&Delta;@0.10</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>None (baseline)</td><td>11.04</td><td>54.10</td><td>69.79</td><td>&ndash;</td></tr>
+            <tr><td>Mutual NN (reject <i>d</i><sub>cyc</sub> &gt; 0)</td><td>11.07</td><td>54.27</td><td>70.07</td><td>+0.28</td></tr>
+            <tr><td>Binary (&minus;&lambda;&middot;1[<i>d</i><sub>cyc</sub> &gt; 0])</td><td>11.10</td><td>54.40</td><td>70.21</td><td>+0.42</td></tr>
+            <tr><td>Relaxed mutual NN (reject <i>d</i><sub>cyc</sub> &gt; 1)</td><td>11.14</td><td>54.64</td><td>70.64</td><td>+0.85</td></tr>
+            <tr class="ours"><td><b>Déjà Vu</b> (&minus;&lambda;&middot;<i>d</i><sub>cyc</sub>)</td><td><b>11.19</b></td><td><b>54.98</b></td><td><b>71.22</b></td><td><b>+1.44</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="figure-caption">
+        SPair-71k, full test set, TLR features, per-keypoint PCK. Every rule re-ranks the same top-<i>p</i> candidate
+        pool and differs only in how it uses the cycle distance <i>d</i><sub>cyc</sub>. A pass/fail test such as
+        mutual nearest neighbours changes few predictions; the graded penalty reorders the whole pool and gains five
+        times as much.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Citation -->
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title is-3 has-text-centered">Citation</h2>
+<pre><code>@article{zhang2026dejavu,
+  title   = {D{\'e}j{\`a} Vu: Recall-then-Rerank Decoding for Semantic Correspondence},
+  author  = {Zhang, Xiaoran and Liu, Huidong and Liu, Yang and Wang, Chien-Chih and Huang, Jinfa and
+             Kong, Lingkai and Wang, Bryan and Gao, Yan and Li, Hongdong and Wong, Alex and Duncan, James S.},
+  journal = {arXiv preprint arXiv:2611.00328},
+  year    = {2026}
+}</code></pre>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content has-text-centered">
+          <p>
+            This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>,
+            which was adopted from <a href="https://nerfies.github.io" target="_blank">Nerfies</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Result tables (numbers from the paper; per-image PCK for keypoint transfer)
+  (function () {
+    const KT = [
+      ['TLR', [9.7, 48.8, 65.0, 72.9, 85.5, 90.0, 4.8, 37.4, 58.9, 9.1, 40.3, 56.7],
+              [10.0, 50.3, 66.5, 74.9, 88.4, 92.9, 4.9, 38.2, 59.6, 9.3, 41.2, 58.2]],
+      ['CleanDIFT', [9.7, 49.1, 65.4, 71.9, 84.6, 89.4, 4.9, 37.6, 59.3, 9.1, 40.3, 56.6],
+                    [9.9, 50.5, 66.7, 75.3, 88.3, 92.8, 5.1, 38.2, 59.9, 9.1, 41.3, 58.4]],
+      ['DIY-SC&dagger;', [9.1, 51.4, 71.2, null, null, null, 4.3, 41.5, 66.0, 7.6, 41.4, 60.1],
+                         [9.9, 53.3, 71.6, null, null, null, 4.3, 42.2, 66.7, 8.0, 42.2, 60.5]],
+      ['DIY-SC&Dagger;', [10.1, 53.8, 71.6, null, null, null, 5.4, 44.0, 67.9, 8.5, 41.6, 59.4],
+                         [11.0, 55.7, 71.9, null, null, null, 5.5, 44.3, 68.8, 9.0, 42.6, 60.2]],
+    ];
+    const SOCO = [
+      ['DINOv2-B/14', [60.5, 78.8, 54.9, 72.5], [62.2, 79.3, 56.7, 72.8]],
+      ['DINOv3-B/16', [58.6, 73.3, 50.9, 64.9], [59.9, 73.5, 52.6, 65.0]],
+      ['C-RADIOv3-B', [51.1, 69.0, 46.3, 64.4], [53.9, 70.8, 48.8, 65.4]],
+      ['SD 2.1', [48.8, 60.2, 42.6, 53.5], [49.9, 61.0, 43.4, 53.7]],
+      ['CLIP-B/16', [16.2, 25.2, 11.4, 18.5], [19.1, 28.7, 13.3, 21.0]],
+      ['DIY-SC', [69.2, 78.8, 64.4, 73.4], [69.8, 79.1, 64.9, 73.4]],
+    ];
+    function fill(id, rows) {
+      const body = document.getElementById(id);
+      rows.forEach(([name, base, ours]) => {
+        const cell = (v) => v === null ? '<td>&ndash;</td>' : `<td>${v.toFixed(1)}</td>`;
+        const delta = (v, b) => {
+          if (v === null) return '<td>&ndash;</td>';
+          const d = Math.round((v - b) * 10) / 10;
+          return `<td><b>${v.toFixed(1)}</b>${d > 0 ? `<span class="up">&#9650;${d.toFixed(1)}</span>` : ''}</td>`;
+        };
+        body.insertAdjacentHTML('beforeend', `<tr><td>${name}</td>${base.map(cell).join('')}</tr>` +
+          `<tr class="ours"><td>+ Déjà Vu</td>${ours.map((v, i) => delta(v, base[i])).join('')}</tr>`);
+      });
+    }
+    fill('kt-body', KT);
+    fill('soco-body', SOCO);
+  })();
+</script>
+<script>
+  // Qualitative comparison: one base method at a time, two SPair-71k pairs each (paper Fig. 3)
+  (function () {
+    const PAIRS = { tlr: ['train', 'cow'], cleandift: ['chair', 'bus'], diy: ['bird', 'bicycle'] };
+    const NAME = { tlr: 'TLR', cleandift: 'CleanDIFT', diy: 'DIY-SC' };
+    const root = document.getElementById('qual');
+    function show(m) {
+      root.querySelectorAll('.qual-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+      root.querySelectorAll('.qual-name').forEach(e => { e.textContent = NAME[m]; });
+      root.querySelectorAll('img').forEach(im => {
+        const cat = PAIRS[m][+im.dataset.k];
+        im.src = `./assets/qualitative/${cat}_${m}_${im.dataset.arm}.jpg`;
+        im.alt = `${cat}: ${NAME[m]}${im.dataset.arm === 'ours' ? ' + Déjà Vu' : ''} matches, green correct and red wrong`;
+      });
+    }
+    root.querySelectorAll('.qual-tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.m)));
+    show('tlr');
+  })();
+</script>
+<script src="./static/js/demo.js"></script>
+</body>
+</html>
