@@ -5,7 +5,7 @@ bilinear query-feature sampling, `evaluate_matches`, PCK@0.1 averaged per pair, 
 Both the argmax baseline and Déjà Vu are scored in one pass on identical features. SOCO has no object masks, so the
 candidate pool and the reverse nearest neighbour range over all patches.
 
-Run inside OmniProbe's environment (https://github.com/odunkel/OmniProbe), from its repository root:
+Run inside OmniProbe's environment (https://github.com/GenIntel/OmniProbe), from its repository root:
 
     SOCO_ROOT=/path/to/SOCOv1 .venv/bin/python /path/to/dejavu/integrations/soco/soco_eval.py \
         --backbone dinov2_b14 --split intra --out results/soco
