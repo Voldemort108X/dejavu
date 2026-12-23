@@ -223,6 +223,16 @@ base methods [CleanDIFT](https://github.com/CompVis/cleandift) and [DIY-SC](http
 (whose MIT-licensed aggregation network and flip tables are included in `dejavu_eval/third_party/diysc`), and SOCO
 via [OmniProbe](https://github.com/GenIntel/OmniProbe).
 
-## License
+## Citation
 
-MIT (see `LICENSE`); third-party code keeps its own license.
+[Paper](https://arxiv.org/abs/2611.00328) · [Project page](https://voldemort108x.github.io/dejavu/)
+
+```bibtex
+@article{zhang2026dejavu,
+  title   = {D{\'e}j{\`a} Vu: Recall-then-Rerank Decoding for Semantic Correspondence},
+  author  = {Zhang, Xiaoran and Liu, Huidong and Liu, Yang and Wang, Chien-Chih and Huang, Jinfa and
+             Kong, Lingkai and Wang, Bryan and Gao, Yan and Li, Hongdong and Wong, Alex and Duncan, James S.},
+  journal = {arXiv preprint arXiv:2611.00328},
+  year    = {2026}
+}
+```

@@ -7,7 +7,6 @@ name = "dejavu-sc"
 version = "0.1.0"
 description = "Déjà Vu: Recall-then-Rerank Decoding for Semantic Correspondence"
 readme = "README.md"
-license = {text = "MIT"}
 requires-python = ">=3.8"
 dependencies = ["torch>=1.13", "numpy", "pillow", "pyyaml", "tqdm"]
 
